@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DESTINY GS FR FR - STEM Survival Edition</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html,body{ margin:0; padding:0; background:#0b0c12; color:#eef0f5; font-family:'Segoe UI',Tahoma,Sarabun,sans-serif; overflow-x:hidden; }
+  #wrap{ max-width:700px; margin:0 auto; padding:10px; }
+  h1{ font-size:22px; font-weight:800; margin:6px 0 4px; text-align:center; color:#9fd7ff; letter-spacing:1px; text-shadow:0 0 10px rgba(79,209,255,0.4); }
+  .sub-title{ text-align:center; font-size:12px; color:#aab0c0; margin-bottom:12px; }
+  .top-row{ display:flex; align-items:center; justify-content:space-between; font-size:12px; color:#aab0c0; margin-bottom:6px; flex-wrap:wrap; gap:6px; }
+  .bar-bg{ height:12px; border-radius:6px; background:#1c1e2a; overflow:hidden; margin-bottom:4px; border:1px solid #2a2d3d; }
+  .bar-fill{ height:100%; transition:width .15s; }
+  #hpFill{ background:linear-gradient(90deg,#e24b4a,#ff8686); }
+  #expFill{ background:linear-gradient(90deg,#378ade,#7fd0ff); }
+  .canvas-wrap{ position:relative; width:100%; touch-action:none; }
+  canvas{ width:100%; height:auto; display:block; border-radius:10px; background:#12131a; border:1px solid #262837; cursor:crosshair; }
+  #overlay{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.7); border-radius:10px; padding:10px; z-index:10; }
+  .panel{ background:#1a1c28; border:1px solid #2e3244; border-radius:12px; padding:18px; max-width:340px; width:92%; text-align:center; max-height:90vh; overflow-y:auto; }
+  .panel button, .cls-card button, .menu-btn{ width:100%; margin-top:8px; padding:10px; border-radius:8px; border:1px solid #3a3f56; background:#232637; color:#eef0f5; font-size:13px; cursor:pointer; }
+  .panel button:active, .cls-card button:active, .menu-btn:active{ background:#2e3348; }
+  #quizOpts button{ text-align:left; margin-bottom:6px; }
+  #quizOpts button.picked{ border-color:#4fd1ff; background:#233042; }
+  .confirm-row{ display:flex; gap:8px; margin-top:4px; }
+  .confirm-row button{ flex:1; }
+  .skills-row{ display:flex; gap:6px; margin-top:8px; }
+  .skbtn{ flex:1; font-size:11px; padding:10px 2px; border-radius:8px; border:1px solid #3a3f56; background:#1c1e2a; color:#eef0f5; position:relative; overflow:hidden; cursor:pointer; }
+  .skbtn .cd{ position:absolute; left:0; bottom:0; right:0; height:3px; background:#4fd1ff; width:0%; }
+  #atkBtn{ flex:1.3; background:#5a2828; border-color:#e24b4a; font-weight:bold; }
+  #atkBtn:active{ background:#793333; }
+  .hint{ font-size:11px; color:#6b7186; margin-top:8px; text-align:center; }
+  .cls-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; }
+  .cls-card{ border-radius:12px; border:1px solid #2e3244; background:#171923; padding:14px; text-align:left; }
+  .cls-card h3{ margin:4px 0 2px; font-size:15px; text-align:center; }
+  .cls-card p{ font-size:11px; color:#9aa0b4; margin:3px 0; }
+  .codex-box{ background:#12131a; border:1px solid #2a2d3d; border-radius:8px; padding:10px; text-align:left; margin-bottom:8px; font-size:11px; }
+  .codex-title{ font-weight:bold; color:#4fd1ff; margin-bottom:4px; font-size:12px; }
+  #joyZone{ position:absolute; left:0; top:0; width:42%; height:100%; }
+  #joyBase{ position:absolute; width:84px; height:84px; border-radius:50%; background:rgba(255,255,255,.06); border:2px solid rgba(255,255,255,.15); display:none; }
+  #joyStick{ position:absolute; width:36px; height:36px; border-radius:50%; background:rgba(79,209,255,.5); border:2px solid rgba(79,209,255,.9); display:none; }
+  #introText{ font-size:12px; color:#9aa0b4; text-align:center; margin-bottom:10px; }
+  @media (hover:hover) and (pointer:fine){ #joyZone{ display:none; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>DESTINY GS FR FR</h1>
+  <div class="sub-title">Advanced STEM & Tech Survival</div>
+  <div id="root"></div>
+</div>
+<script>
+(function(){
+var root=document.getElementById('root');
+
+var CLASSES={
+  warrior:{name:'Bionic Vanguard',color:'#D85A30',hp:165,speed:180,atkCd:0.35,atkDmg:17,atkRange:75,
+    skills:[
+      {name:'Plasma Cleave',desc:'กวาดคลื่นพลาสม่าความร้อนสูงรอบตัว',cd:6,type:'aoe',dmg:42,range:130},
+      {name:'Electromagnetic Barrier',desc:'สนามแม่เหล็กไฟฟ้าสะท้อนความเสียหาย (อมตะ 2 วิ)',cd:12,type:'shield',dur:2},
+      {name:'Kinetic Charge',desc:'แปลงพลังงานศักย์เป็นจลน์ พุ่งชนเป้าหมาย',cd:8,type:'charge',dmg:38,dist:220}
+    ]},
+  archer:{name:'Cyber Photon Sniper',color:'#639922',hp:105,speed:230,atkCd:0.2,atkDmg:11,atkRange:9999,
+    skills:[
+      {name:'Coherent Multi-Beam',desc:'ยิงเลเซอร์โฟตอนกระจาย 5 ทิศทาง',cd:5,type:'multishot',dmg:11,count:5},
+      {name:'Gravitational Trap',desc:'สร้างหลุมความโน้มถ่วงจำลอง ชะลอศัตรู',cd:9,type:'trap',dmg:9,slow:0.45,dur:5},
+      {name:'Quantum Tunneling',desc:'พุ่งทะลุมิติขนาดจิ๋ว อมตะระหว่างเคลื่อนที่',cd:6,type:'dash',dist:150,dur:0.25}
+    ]},
+  mage:{name:'Quantum Sorcerer',color:'#7F77DD',hp:85,speed:190,atkCd:0.4,atkDmg:15,atkRange:9999,
+    skills:[
+      {name:'Antimatter Annihilation',desc:'ยิงอนุภาคปฏิสสารเกิดการประลัยเป้าหมาย',cd:6,type:'fireball',dmg:48,range:90},
+      {name:'Absolute Zero Field',desc:'ลดอุณหภูมิโมเลกุลจนหยุดนิ่ง ดาเมจ+สโลว์',cd:10,type:'ice',dmg:22,slow:0.55,dur:3,range:150},
+      {name:'Wormhole Transit',desc:'บิดเบือนกาลอวกาศเพื่อเทเลพอร์ตฉุกเฉิน',cd:7,type:'blink'}
+    ]}
+};
+
+var QUIZ_POOL=[
+  {q:'ปรากฏการณ์ใดที่อนุภาคทางควอนตัมสามารถทะลุผ่านสิ่งกีดขวางที่มีพลังงานศักย์สูงกว่าพลังงานของตัวมันเองได้?',a:['Quantum Tunneling','Photoelectric Effect','Compton Scattering','Nuclear Fission'],c:0},
+  {q:'การส่งสัญญาณอินเทอร์เน็ตผ่านความเร็วสูงในสาย Fiber Optics อาศัยหลักการทางฟิสิกส์ใด?',a:['การสะท้อนกลับหมด (Total Internal Reflection)','การหักเหของแสง (Refraction)','การแทรกสอด (Interference)','การเลี้ยวเบน (Diffraction)'],c:0},
+  {q:'ธาตุใดนิยมนำมาทำกระบวนการ Doping ในสารกึ่งตัวนำ (Semiconductor) เพื่อสร้าง P-type (เพิ่ม Hole)?',a:['Boron (B)','Phosphorus (P)','Arsenic (As)','Antimony (Sb)'],c:0},
+  {q:'อัลกอริทึมใดที่ Neural Network ใช้ในการปรับค่าน้ำหนัก (Weight Tuning) เพื่อลดค่า Loss ให้ต่ำที่สุด?',a:['Gradient Descent','Fourier Transform','Laplace Transform','Monte Carlo Method'],c:0},
+  {q:'เทคโนโลยีการแก้ไขยีน CRISPR-Cas9 อาศัยกลไกใดในการระบุตำแหน่ง DNA เป้าหมายอย่างแม่นยำ?',a:['Guide RNA (gRNA)','Ribosome','DNA Polymerase','Transfer RNA (tRNA)'],c:0},
+  {q:'ปรากฏการณ์ใดที่เกิดขึ้นเมื่อสารตัวนำยิ่งยวด (Superconductor) ผลักสนามแม่เหล็กออกจากตัวทั้งหมดจนลอยได้?',a:['Meissner Effect','Doppler Effect','Zeeman Effect','Casimir Effect'],c:0},
+  {q:'สมการ E = mc² ของอัลเบิร์ต ไอน์สไตน์ ชี้ให้เห็นถึงความสัมพันธ์ระหว่างสิ่งใด?',a:['มวลและพลังงาน','แรงและความเร่ง','ความเร็วและเวลา','ประจุไฟฟ้าและสนามแม่เหล็ก'],c:0},
+  {q:'โครงสร้างวัสดุคาร์บอนระดับนาโนประเภทใดที่มีความแข็งแกร่งสูง นำไฟฟ้าและนำความร้อนได้ดีเยี่ยมระดับปฏิวัติวงการ?',a:['Graphene','Fullerene','Diamondoid','Graphite'],c:0}
+];
+
+var W=640,H=400;
+var state='menu';
+var player,enemies,pxs,epxs,particles,sparks,keys,joy,wave,score,spawnQueue,skillCd,shakeT,invulnT;
+var cls=null, animId=null, kills=0, level=1, exp=0, expNeed=10;
+var quizAnswered,curQuiz,pickedIdx=null;
+var permDmgDebuff=0, permSpeedDebuff=0, buffDmg=0, buffSpeed=0, buffWaves=0;
+
+function dmgMult(){ return Math.max(0.1, 1+buffDmg-permDmgDebuff); }
+function spdMult(){ return Math.max(0.3, 1+buffSpeed-permSpeedDebuff); }
+
+function updateStatusLbl(){
+  var el=document.getElementById('statusLbl'); if(!el)return;
+  var dp=((dmgMult()-1)*100), sp=((spdMult()-1)*100);
+  var txt='พลังโจมตีสุทธิ '+(dp>=0?'+':'')+dp.toFixed(1)+'% • ความเร็วสุทธิ '+(sp>=0?'+':'')+sp.toFixed(1)+'%';
+  if(buffWaves>0) txt+=' • บัฟเชิงทฤษฎีเหลือ '+buffWaves+' เวฟ';
+  el.textContent=txt;
+}
+
+function pick(arr,n){var c=arr.slice();var r=[];while(r.length<n&&c.length){r.push(c.splice(Math.floor(Math.random()*c.length),1)[0]);}return r;}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function nearestEnemy(){
+  var best=null,bd=1e9;
+  enemies.forEach(function(e){ var d=dist(e,player); if(d<bd){bd=d;best=e;} });
+  return best;
+}
+function spawnRing(x,y,mr,total,col){ particles.push({type:'ring',x:x,y:y,mr:mr,t:total,total:total,col:col}); }
+function spawnSlash(x,y,ang,range,total,col){ particles.push({type:'slash',x:x,y:y,ang:ang,range:range,t:total,total:total,col:col}); }
+function spawnBurst(x,y,col,count,spd0,spd1,life){
+  for(var i=0;i<count;i++){
+    var a=Math.random()*Math.PI*2, sp=spd0+Math.random()*(spd1-spd0);
+    sparks.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:life,maxlife:life,col:col,r:1.5+Math.random()*2});
+  }
+}
+
+function renderMenu(){
+  state='menu';
+  var html='<p id="introText">เตรียมพร้อมรับมือคลื่นสิ่งแปลกปลอม! ใช้เทคโนโลยีและทฤษฎีทางวิทยาศาสตร์เอาชนะ 20 เวฟ (หลังเวฟ 5 จะมีมอนสเตอร์เลเซอร์ตีไกลออกมาก่อกวน) ทุก 5 เวฟจะมีบททดสอบ STEM เชิงวิเคราะห์เพื่อเพิ่มพูนความสามารถ</p>';
+  html+='<button class="menu-btn" id="codexBtn" style="margin-bottom:12px;border-color:#4fd1ff;color:#4fd1ff;">📖 อ่าน Science Codex (วิเคราะห์ภัยคุกคาม)</button>';
+  html+='<div class="cls-grid">';
+  Object.keys(CLASSES).forEach(function(k){
+    var c=CLASSES[k];
+    html+='<div class="cls-card"><h3 style="color:'+c.color+'">'+c.name+'</h3>';
+    html+='<p>HP '+c.hp+' • ความเร็วเคลื่อนที่ '+(c.speed>200?'สูงมาก':c.speed>150?'ปานกลาง':'มาตรฐาน')+'</p>';
+    c.skills.forEach(function(s,i){ html+='<p><b>'+(i+1)+'. '+s.name+'</b>: '+s.desc+'</p>'; });
+    html+='<button data-cls-btn="'+k+'">เริ่มภารกิจด้วย '+c.name+'</button></div>';
+  });
+  html+='</div>';
+  root.innerHTML=html;
+
+  document.getElementById('codexBtn').addEventListener('click', showCodex);
+  root.querySelectorAll('[data-cls-btn]').forEach(function(b){
+    b.addEventListener('click',function(){ startGame(b.getAttribute('data-cls-btn')); });
+  });
+}
+
+function showCodex(){
+  var html='<div class="panel" style="max-width:420px;text-align:left;">';
+  html+='<h3 style="color:#4fd1ff;text-align:center;margin-top:0;">Science & Tech Codex</h3>';
+  html+='<div class="codex-box"><div class="codex-title">🤖 Oxidized Drone (Grunt)</div>โครงสร้างโลหะทำปฏิกิริยาออกซิเดชัน ความเร็วต่ำแต่จำนวนมาก แพ้ทางพลังงานความร้อนสูง</div>';
+  html+='<div class="codex-box"><div class="codex-title">⚡ Kinetic Sparker (Runner)</div>เคลื่อนที่ด้วยแรงจัดเรียงสนามประจุไฟฟ้า เคลื่อนที่เร็วแต่เกราะชีวภาพต่ำ</div>';
+  html+='<div class="codex-box"><div class="codex-title">🛡️ Silicon Goliath (Brute)</div>โครงสร้างสารผลึกกึ่งตัวนำขนาดใหญ่ มีความหนาแน่นมวลสูง รับแรงกระแทกได้ดี</div>';
+  html+='<div class="codex-box"><div class="codex-title">📡 Coherent Photon Ranger (Ranger)</div>ยิงคลื่นแสงอาศัยหลักการความยาวคลื่นเดี่ยว (Coherent Light) เข้าโจมตีระยะไกลหลังเวฟ 5</div>';
+  html+='<button id="closeCodexBtn">ย้อนกลับสู่หน้าเลือกคลาส</button></div>';
+  
+  var ov=document.createElement('div');
+  ov.id='codexOverlay';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.8);display:flex;align-items:center;justify-content:center;z-index:100;padding:10px;';
+  ov.innerHTML=html;
+  document.body.appendChild(ov);
+  
+  document.getElementById('closeCodexBtn').addEventListener('click',function(){
+    document.body.removeChild(ov);
+  });
+}
+
+function startGame(k){
+  cls=CLASSES[k];
+  player={x:W/2,y:H/2,hp:cls.hp,maxhp:cls.hp,atkT:0,lastAng:0};
+  enemies=[];pxs=[];epxs=[];particles=[];sparks=[];
+  keys={}; joy={x:0,y:0,active:false,id:null};
+  wave=0;score=0;spawnQueue=[];kills=0;level=1;exp=0;expNeed=10;
+  skillCd=[0,0,0];shakeT=0;invulnT=0;
+  permDmgDebuff=0;permSpeedDebuff=0;buffDmg=0;buffSpeed=0;buffWaves=0;
+  buildRoot();
+  updateStatusLbl();
+  nextWave();
+  state='playing';
+  if(animId) cancelAnimationFrame(animId);
+  loop();
+}
+
+function doAttack(){
+  if(state!=='playing') return;
+  if(player.atkT > 0) return;
+  player.atkT = cls.atkCd;
+
+  var tgt = nearestEnemy();
+  var ang = tgt ? Math.atan2(tgt.y-player.y, tgt.x-player.x) : player.lastAng;
+
+  if(cls.atkRange < 9999){
+    spawnSlash(player.x, player.y, ang, cls.atkRange, 0.14, '#ffe08a');
+    spawnBurst(player.x + Math.cos(ang)*cls.atkRange*0.6, player.y + Math.sin(ang)*cls.atkRange*0.6, '#ffe08a', 5, 30, 90, 0.2);
+    enemies.forEach(function(en){
+      if(dist(en, player) < cls.atkRange + en.size){
+        dmgEnemy(en, cls.atkDmg * dmgMult());
+      }
+    });
+  } else {
+    pxs.push({
+      x: player.x, y: player.y,
+      vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520,
+      dmg: cls.atkDmg * dmgMult(), r: 3.5, life: 1, col: cls.color, trailT: 0
+    });
+  }
+}
+
+function buildRoot(){
+  var html='';
+  html+='<div class="top-row"><span style="color:'+cls.color+';font-weight:600;">'+cls.name+'</span>';
+  html+='<span id="waveLbl">เวฟ 1/20</span><span id="lvlLbl">เลเวล 1</span><span id="scoreLbl">คะแนน 0</span></div>';
+  html+='<div class="bar-bg"><div id="hpFill" class="bar-fill" style="width:100%"></div></div>';
+  html+='<div class="bar-bg" style="height:7px;"><div id="expFill" class="bar-fill" style="width:0%"></div></div>';
+  html+='<div id="statusLbl" style="font-size:11px;color:#9aa0b4;margin-bottom:6px;"></div>';
+  html+='<div class="canvas-wrap"><canvas id="cv" width="'+W+'" height="'+H+'"></canvas>';
+  html+='<div id="joyZone"><div id="joyBase"></div><div id="joyStick"></div></div>';
+  html+='<div id="overlay"></div></div>';
+  html+='<div class="skills-row">';
+  html+='<button class="skbtn" id="atkBtn">⚔️ โจมตี (Space)</button>';
+  cls.skills.forEach(function(s,i){
+    html+='<button class="skbtn" data-skill="'+i+'">'+(i+1)+'. '+s.name+'<div class="cd" data-skcd="'+i+'"></div></button>';
+  });
+  html+='</div>';
+  html+='<p class="hint">PC: WASD เคลื่อนที่ • คลิกซ้าย/Spacebar โจมตีหลัก • กด 1 2 3 เปิดใช้งานทฤษฎีสกิล<br>มือถือ: บังคับทิศทางด้วยจอยซ้าย • แตะปุ่ม "⚔️ โจมตี" หรือปุ่มสกิลด้านล่าง</p>';
+  root.innerHTML=html;
+
+  window.addEventListener('keydown',onKeyDown);
+  window.addEventListener('keyup',onKeyUp);
+  
+  var cv = document.getElementById('cv');
+  if(cv){
+    cv.addEventListener('mousedown', function(e){
+      if(e.button === 0) doAttack();
+    });
+  }
+
+  var atkBtn = document.getElementById('atkBtn');
+  if(atkBtn){
+    atkBtn.addEventListener('click', doAttack);
+    atkBtn.addEventListener('touchstart', function(e){ e.preventDefault(); doAttack(); });
+  }
+
+  root.querySelectorAll('[data-skill]').forEach(function(b){
+    b.addEventListener('click',function(){ useSkill(parseInt(b.getAttribute('data-skill'))); });
+  });
+
+  var joyZone=document.getElementById('joyZone');
+  var joyBase=document.getElementById('joyBase');
+  var joyStick=document.getElementById('joyStick');
+  function joyStart(id,x,y){
+    joy.active=true; joy.id=id;
+    var r=joyZone.getBoundingClientRect();
+    joy.originX=x; joy.originY=y;
+    joyBase.style.display='block'; joyStick.style.display='block';
+    joyBase.style.left=(x-r.left-42)+'px'; joyBase.style.top=(y-r.top-42)+'px';
+    joyStick.style.left=(x-r.left-18)+'px'; joyStick.style.top=(y-r.top-18)+'px';
+  }
+  function joyMove(x,y){
+    if(!joy.active)return;
+    var dx=x-joy.originX, dy=y-joy.originY;
+    var m=Math.hypot(dx,dy), max=40;
+    if(m>max){ dx=dx/m*max; dy=dy/m*max; }
+    joy.x=dx/max; joy.y=dy/max;
+    var r=joyZone.getBoundingClientRect();
+    joyStick.style.left=(joy.originX-r.left-18+dx)+'px';
+    joyStick.style.top=(joy.originY-r.top-18+dy)+'px';
+  }
+  function joyEnd(){
+    joy.active=false; joy.x=0; joy.y=0;
+    joyBase.style.display='none'; joyStick.style.display='none';
+  }
+  joyZone.addEventListener('touchstart',function(e){ e.preventDefault(); var t=e.changedTouches[0]; joyStart(t.identifier,t.clientX,t.clientY); },{passive:false});
+  joyZone.addEventListener('touchmove',function(e){ e.preventDefault(); for(var i=0;i<e.changedTouches.length;i++){ var t=e.changedTouches[i]; if(t.identifier===joy.id) joyMove(t.clientX,t.clientY); } },{passive:false});
+  joyZone.addEventListener('touchend',function(e){ e.preventDefault(); for(var i=0;i<e.changedTouches.length;i++){ if(e.changedTouches[i].identifier===joy.id) joyEnd(); } },{passive:false});
+  joyZone.addEventListener('mousedown',function(e){ joyStart('m',e.clientX,e.clientY); });
+  window.addEventListener('mousemove',function(e){ if(joy.id==='m') joyMove(e.clientX,e.clientY); });
+  window.addEventListener('mouseup',function(){ if(joy.id==='m') joyEnd(); });
+}
+
+function onKeyDown(e){
+  if(state!=='playing')return;
+  keys[e.key.toLowerCase()]=true;
+  if(e.code==='Space'||e.key===' '){ doAttack(); e.preventDefault(); }
+  if(e.key==='1')useSkill(0);
+  if(e.key==='2')useSkill(1);
+  if(e.key==='3')useSkill(2);
+}
+function onKeyUp(e){ keys[e.key.toLowerCase()]=false; }
+
+function nextWave(){
+  wave++;
+  if(buffWaves>0){ buffWaves--; if(buffWaves<=0){ buffDmg=0; buffSpeed=0; } }
+  updateStatusLbl();
+  var count=4+Math.round(wave*1.4);
+  spawnQueue=[];
+  for(var i=0;i<count;i++){
+    var t='grunt', r=Math.random();
+    if(wave>5 && r<0.35){
+      t='ranger'; 
+    } else if(wave>=6&&r<0.55){
+      t='brute';
+    } else if(wave>=3&&r<0.8){
+      t='runner';
+    }
+    if(wave%5===0&&i===count-1)t='elite';
+    spawnQueue.push({t:t,delay:i*(0.9-Math.min(wave*0.02,0.5))});
+  }
+  var lbl=document.getElementById('waveLbl');
+  if(lbl)lbl.textContent='เวฟ '+wave+'/20';
+}
+
+function spawnEnemy(t){
+  var side=Math.floor(Math.random()*4), x,y;
+  if(side===0){x=Math.random()*W;y=-20;}
+  else if(side===1){x=W+20;y=Math.random()*H;}
+  else if(side===2){x=Math.random()*W;y=H+20;}
+  else{x=-20;y=Math.random()*H;}
+  var base={
+    grunt:{hp:18,spd:65,dmg:8,size:14,col:'#D85A30'},
+    runner:{hp:10,spd:110,dmg:5,size:10,col:'#EF9F27'},
+    brute:{hp:55,spd:40,dmg:14,size:20,col:'#534AB7'},
+    elite:{hp:120,spd:50,dmg:20,size:26,col:'#A32D2D'},
+    ranger:{hp:22,spd:55,dmg:12,size:13,col:'#E040FB',isRanger:true,shootCd:2.0,lastShoot:0}
+  }[t];
+  var scale=1+wave*0.12;
+  enemies.push({type:t,x:x,y:y,hp:base.hp*scale,maxhp:base.hp*scale,spd:base.spd,dmg:base.dmg,size:base.size,col:base.col,slowT:0,slow:0,hitT:0,isRanger:base.isRanger,shootCd:base.shootCd||0,lastShoot:0});
+}
+
+function useSkill(i){
+  if(state!=='playing')return;
+  if(skillCd[i]>0)return;
+  var s=cls.skills[i]; skillCd[i]=s.cd;
+  var tgt=nearestEnemy();
+  var ang=tgt?Math.atan2(tgt.y-player.y,tgt.x-player.x):player.lastAng;
+  if(s.type==='aoe'){
+    spawnRing(player.x,player.y,s.range,0.3,cls.color);
+    spawnSlash(player.x,player.y,ang,s.range*0.8,0.25,'#ffffff');
+    spawnSlash(player.x,player.y,ang+2.2,s.range*0.8,0.25,cls.color);
+    spawnBurst(player.x,player.y,cls.color,14,60,180,0.4);
+    enemies.forEach(function(en){ if(dist(en,player)<s.range) dmgEnemy(en,s.dmg*dmgMult()); });
+  } else if(s.type==='shield'){
+    invulnT=s.dur;
+    spawnRing(player.x,player.y,40,0.35,'#4fd1ff');
+    spawnBurst(player.x,player.y,'#4fd1ff',16,40,120,0.5);
+  } else if(s.type==='charge'){
+    var dx=Math.cos(ang)*s.dist,dy=Math.sin(ang)*s.dist,steps=10;
+    for(var k=1;k<=steps;k++){
+      var px=player.x+dx*k/steps,py=player.y+dy*k/steps;
+      spawnBurst(px,py,cls.color,2,10,40,0.25);
+      enemies.forEach(function(en){ if(!en._hit && Math.hypot(en.x-px,en.y-py)<en.size+10){ dmgEnemy(en,s.dmg*dmgMult()); en._hit=true; } });
+    }
+    player.x=Math.min(W-10,Math.max(10,player.x+dx));
+    player.y=Math.min(H-10,Math.max(10,player.y+dy));
+    invulnT=Math.max(invulnT,0.3);
+    spawnBurst(player.x,player.y,'#ffffff',10,50,150,0.3);
+    enemies.forEach(function(en){en._hit=false;});
+  } else if(s.type==='multishot'){
+    for(var m=-2;m<=2;m++) pxs.push({x:player.x,y:player.y,vx:Math.cos(ang+m*0.18)*420,vy:Math.sin(ang+m*0.18)*420,dmg:s.dmg*dmgMult(),r:4,life:1.2,col:'#639922',trailT:0});
+    spawnBurst(player.x,player.y,'#639922',10,40,140,0.3);
+  } else if(s.type==='trap'){
+    var tx=player.x+Math.cos(ang)*60, ty=player.y+Math.sin(ang)*60;
+    pxs.push({trap:true,x:tx,y:ty,dmg:s.dmg*dmgMult(),slow:s.slow,life:s.dur,r:16,col:'#639922'});
+    spawnRing(tx,ty,20,0.3,'#639922');
+    spawnBurst(tx,ty,'#639922',10,30,90,0.35);
+  } else if(s.type==='dash'){
+    var mvx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+    var mvy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
+    if(mvx===0&&mvy===0){mvx=Math.cos(ang)||1;mvy=Math.sin(ang);}
+    var mm=Math.hypot(mvx,mvy)||1;
+    var ox=player.x,oy=player.y;
+    player.x=Math.min(W-10,Math.max(10,player.x+(mvx/mm)*s.dist));
+    player.y=Math.min(H-10,Math.max(10,player.y+(mvy/mm)*s.dist));
+    for(var q=0;q<6;q++) spawnBurst(ox+(player.x-ox)*q/6, oy+(player.y-oy)*q/6, '#8fe0b0',3,10,40,0.25);
+    invulnT=Math.max(invulnT,s.dur+0.15);
+  } else if(s.type==='fireball'){
+    var fx=tgt?tgt.x:player.x, fy=tgt?tgt.y:player.y;
+    spawnRing(fx,fy,s.range,0.35,'#e0743a');
+    spawnBurst(fx,fy,'#e0743a',22,40,220,0.5);
+    spawnBurst(fx,fy,'#ffcf7a',10,20,100,0.3);
+    enemies.forEach(function(en){ if(Math.hypot(en.x-fx,en.y-fy)<s.range) dmgEnemy(en,s.dmg*dmgMult()); });
+  } else if(s.type==='ice'){
+    spawnRing(player.x,player.y,s.range,0.35,'#7fd0ff');
+    spawnBurst(player.x,player.y,'#bfe9ff',20,20,110,0.6);
+    enemies.forEach(function(en){ if(dist(en,player)<s.range){ dmgEnemy(en,s.dmg*dmgMult()); en.slowT=s.dur; en.slow=s.slow; } });
+  } else if(s.type==='blink'){
+    var bAng=tgt?Math.atan2(player.y-tgt.y,player.x-tgt.x):Math.random()*6.28;
+    spawnRing(player.x,player.y,26,0.3,'#a586ff');
+    spawnBurst(player.x,player.y,'#a586ff',14,40,140,0.35);
+    player.x=Math.min(W-10,Math.max(10,player.x+Math.cos(bAng)*140));
+    player.y=Math.min(H-10,Math.max(10,player.y+Math.sin(bAng)*140));
+    spawnRing(player.x,player.y,26,0.3,'#a586ff');
+    spawnBurst(player.x,player.y,'#a586ff',14,40,140,0.35);
+    invulnT=Math.max(invulnT,0.2);
+  }
+}
+
+function dmgEnemy(en,d){
+  en.hp-=d; en.hitT=0.1;
+  spawnBurst(en.x,en.y,'#ffffff',4,30,90,0.2);
+  if(en.hp<=0 && !en.dead){
+    en.dead=true; score+=10; kills++;
+    spawnBurst(en.x,en.y,en.col,12,50,180,0.4);
+    player.hp=Math.min(player.maxhp,player.hp+5);
+    exp++;
+    if(exp>=expNeed){
+      exp=0; level++; expNeed=Math.round(expNeed*1.25);
+      player.maxhp+=5; player.hp=player.maxhp;
+      spawnRing(player.x,player.y,60,0.4,'#7fd0ff');
+      spawnBurst(player.x,player.y,'#7fd0ff',20,40,160,0.5);
+    }
+  }
+}
+
+function loop(){
+  animId=requestAnimationFrame(loop);
+  if(state!=='playing')return;
+  update(1/60); draw();
+}
+
+function update(dt){
+  for(var i=0;i<3;i++) skillCd[i]=Math.max(0,skillCd[i]-dt);
+  invulnT=Math.max(0,invulnT-dt);
+  shakeT=Math.max(0,shakeT-dt);
+  player.atkT=Math.max(0,player.atkT-dt);
+
+  var mvx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+  var mvy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
+  var mm=Math.hypot(mvx,mvy);
+  if(mm>0.1){ 
+    mvx/=mm; mvy/=mm;
+    player.lastAng=Math.atan2(mvy,mvx);
+  }
+  player.x=Math.min(W-10,Math.max(10,player.x+mvx*cls.speed*spdMult()*dt));
+  player.y=Math.min(H-10,Math.max(10,player.y+mvy*cls.speed*spdMult()*dt));
+
+  spawnQueue=spawnQueue.filter(function(sq){ sq.delay-=dt; if(sq.delay<=0){ spawnEnemy(sq.t); return false;} return true; });
+
+  pxs.forEach(function(p){
+    if(p.trap){ p.life-=dt; return; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.life-=dt;
+    p.trailT-=dt;
+    if(p.trailT<=0){ p.trailT=0.025; sparks.push({x:p.x,y:p.y,vx:0,vy:0,life:0.18,maxlife:0.18,col:p.col,r:2}); }
+  });
+  pxs=pxs.filter(function(p){ return p.life>0 && p.x>-30&&p.x<W+30&&p.y>-30&&p.y<H+30; });
+
+  epxs.forEach(function(ep){
+    ep.x += ep.vx * dt;
+    ep.y += ep.vy * dt;
+    ep.life -= dt;
+    if(dist(ep, player) < ep.r + 10 && invulnT <= 0){
+      player.hp -= ep.dmg;
+      shakeT = 0.15;
+      ep.life = 0;
+      spawnBurst(player.x, player.y, '#E040FB', 6, 20, 80, 0.2);
+    }
+  });
+  epxs = epxs.filter(function(ep){ return ep.life > 0 && ep.x > -20 && ep.x < W+20 && ep.y > -20 && ep.y < H+20; });
+
+  particles.forEach(function(p){ p.t-=dt; if(p.type==='ring'||!p.type){ p.r=p.mr*(1-Math.max(0,p.t)/p.total); } });
+  particles=particles.filter(function(p){return p.t>0;});
+
+  sparks.forEach(function(s){ s.x+=s.vx*dt; s.y+=s.vy*dt; s.vx*=0.9; s.vy*=0.9; s.life-=dt; });
+  sparks=sparks.filter(function(s){return s.life>0;});
+
+  enemies.forEach(function(en){
+    if(en.hitT>0)en.hitT-=dt;
+    var spd=en.spd;
+    if(en.slowT>0){ en.slowT-=dt; spd*=(1-en.slow); }
+    var a=Math.atan2(player.y-en.y,player.x-en.x);
+    var dToPlayer=dist(en,player);
+
+    if(en.isRanger){
+      en.lastShoot += dt;
+      if(dToPlayer > 200){
+        en.x+=Math.cos(a)*spd*dt; en.y+=Math.sin(a)*spd*dt;
+      } else if(dToPlayer < 120){
+        en.x-=Math.cos(a)*spd*0.7*dt; en.y-=Math.sin(a)*spd*0.7*dt;
+      }
+      if(en.lastShoot >= en.shootCd){
+        en.lastShoot = 0;
+        epxs.push({
+          x: en.x, y: en.y,
+          vx: Math.cos(a)*230, vy: Math.sin(a)*230,
+          dmg: en.dmg, r: 4, life: 2.5, col: '#E040FB'
+        });
+        spawnBurst(en.x, en.y, '#E040FB', 4, 10, 50, 0.2);
+      }
+    } else {
+      en.x+=Math.cos(a)*spd*dt; en.y+=Math.sin(a)*spd*dt;
+    }
+
+    pxs.forEach(function(p){
+      if(p.trap){
+        if(dist(en,p)<p.r+en.size && !en._trapped){ dmgEnemy(en,p.dmg); en.slowT=1.5; en.slow=p.slow; en._trapped=true; }
+        return;
+      }
+      if(dist(en,p)<en.size+p.r){ dmgEnemy(en,p.dmg); p.life=0; }
+    });
+    if(dist(en,player)<en.size+10 && invulnT<=0){
+      player.hp-=en.dmg*dt*2; shakeT=0.15;
+    }
+  });
+  enemies=enemies.filter(function(en){ return !en.dead; });
+
+  var hpFill=document.getElementById('hpFill');
+  if(hpFill) hpFill.style.width=Math.max(0,player.hp/player.maxhp*100)+'%';
+  var expFill=document.getElementById('expFill');
+  if(expFill) expFill.style.width=Math.max(0,exp/expNeed*100)+'%';
+  var scoreLbl=document.getElementById('scoreLbl');
+  if(scoreLbl) scoreLbl.textContent='คะแนน '+score;
+  var lvlLbl=document.getElementById('lvlLbl');
+  if(lvlLbl) lvlLbl.textContent='เลเวล '+level;
+  updateStatusLbl();
+  cls.skills.forEach(function(s,i){
+    var bar=document.querySelector('[data-skcd="'+i+'"]');
+    if(bar) bar.style.width=(skillCd[i]/s.cd*100)+'%';
+  });
+
+  if(player.hp<=0){ gameOver(); return; }
+  if(enemies.length===0 && spawnQueue.length===0){
+    if(wave%5===0){ showQuiz(); }
+    else if(wave>=20){ victory(); }
+    else { nextWave(); }
+  }
+}
+
+function draw(){
+  var cv=document.getElementById('cv'); if(!cv)return;
+  var ctx=cv.getContext('2d');
+  ctx.save();
+  var sx=0,sy=0;
+  if(shakeT>0){ sx=(Math.random()-0.5)*6; sy=(Math.random()-0.5)*6; }
+  ctx.translate(sx,sy);
+  ctx.fillStyle='#12131a'; ctx.fillRect(-10,-10,W+20,H+20);
+  ctx.strokeStyle='rgba(255,255,255,0.05)';
+  for(var gx=0;gx<W;gx+=40){ ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke(); }
+  for(var gy=0;gy<H;gy+=40){ ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke(); }
+
+  particles.forEach(function(p){
+    if(p.type==='slash'){
+      ctx.globalAlpha=Math.max(0,p.t/p.total);
+      ctx.strokeStyle=p.col; ctx.lineWidth=5; ctx.lineCap='round';
+      ctx.beginPath(); ctx.arc(p.x,p.y,p.range,p.ang-0.8,p.ang+0.8); ctx.stroke();
+      ctx.globalAlpha=1;
+      return;
+    }
+    ctx.beginPath(); ctx.arc(p.x,p.y,Math.max(0,p.r),0,7);
+    ctx.strokeStyle=p.col; ctx.lineWidth=2; ctx.globalAlpha=Math.max(0,p.t/p.total)*0.9; ctx.stroke();
+    ctx.globalAlpha=Math.max(0,p.t/p.total)*0.15; ctx.fillStyle=p.col; ctx.fill();
+    ctx.globalAlpha=1;
+  });
+
+  sparks.forEach(function(s){
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,7);
+    ctx.fillStyle=s.col; ctx.globalAlpha=Math.max(0,s.life/s.maxlife); ctx.fill(); ctx.globalAlpha=1;
+  });
+
+  pxs.forEach(function(p){
+    if(p.trap){ ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fillStyle='rgba(99,153,34,0.5)';ctx.fill(); return; }
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fillStyle=p.col; ctx.fill();
+  });
+
+  epxs.forEach(function(ep){
+    ctx.beginPath(); ctx.arc(ep.x, ep.y, ep.r, 0, 7);
+    ctx.fillStyle = ep.col; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke();
+  });
+
+  enemies.forEach(function(en){
+    ctx.beginPath(); ctx.arc(en.x,en.y,en.size,0,7);
+    ctx.fillStyle=en.hitT>0?'#ffffff':en.col; ctx.fill();
+    if(en.isRanger){
+      ctx.strokeStyle='#ffffff'; ctx.lineWidth=2; ctx.stroke();
+    }
+    ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(en.x-en.size,en.y-en.size-8,en.size*2,4);
+    ctx.fillStyle='#E24B4A'; ctx.fillRect(en.x-en.size,en.y-en.size-8,en.size*2*(en.hp/en.maxhp),4);
+  });
+
+  ctx.beginPath(); ctx.arc(player.x,player.y,14,0,7);
+  ctx.fillStyle=invulnT>0?'#ffffff':'#4fd1ff'; ctx.fill();
+  ctx.strokeStyle='#0c447c'; ctx.lineWidth=2; ctx.stroke();
+  if(invulnT>0){
+    ctx.beginPath(); ctx.arc(player.x,player.y,18+Math.sin(Date.now()/90)*3,0,7);
+    ctx.strokeStyle='rgba(255,255,255,0.65)'; ctx.lineWidth=2; ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function gameOver(){
+  state='over';
+  var ov=document.getElementById('overlay');
+  ov.style.display='flex';
+  ov.innerHTML='<div class="panel"><p style="font-weight:600;font-size:16px;margin:0 0 4px;">ภารกิจล้มเหลวที่เวฟ '+wave+'</p>'+
+    '<p style="font-size:13px;color:#9aa0b4;margin:0 0 12px;">คะแนนรวม '+score+' • เลเวล '+level+'</p>'+
+    '<button id="retryBtn">เริ่มภารกิจใหม่</button></div>';
+  document.getElementById('retryBtn').addEventListener('click',renderMenu);
+}
+function victory(){
+  state='over';
+  var ov=document.getElementById('overlay');
+  ov.style.display='flex';
+  ov.innerHTML='<div class="panel"><p style="font-weight:600;font-size:16px;margin:0 0 4px;">เสร็จสิ้นภารกิจ 20 เวฟ!</p>'+
+    '<p style="font-size:13px;color:#9aa0b4;margin:0 0 12px;">คะแนนรวม '+score+' • เลเวล '+level+'</p>'+
+    '<button id="retryBtn">เล่นอีกครั้ง</button></div>';
+  document.getElementById('retryBtn').addEventListener('click',renderMenu);
+}
+
+function showQuiz(){
+  state='quiz';
+  curQuiz=pick(QUIZ_POOL,1)[0]; quizAnswered=false; pickedIdx=null;
+  renderQuizChoices();
+}
+
+function renderQuizChoices(){
+  var ov=document.getElementById('overlay');
+  ov.style.display='flex';
+  var opts='';
+  curQuiz.a.forEach(function(op,i){ opts+='<button data-opt="'+i+'">'+op+'</button>'; });
+  ov.innerHTML='<div class="panel"><p style="font-size:12px;color:#7fd0ff;margin:0 0 6px;">คลื่นสัญญาณฉุกเฉินเวฟ '+wave+' — แบบทดสอบวิเคราะห์ STEM</p>'+
+    '<p style="font-weight:600;font-size:14px;margin:0 0 12px;">'+curQuiz.q+'</p>'+
+    '<div id="quizOpts">'+opts+'</div></div>';
+  ov.querySelectorAll('[data-opt]').forEach(function(b){
+    b.addEventListener('click',function(){
+      pickedIdx=parseInt(b.getAttribute('data-opt'));
+      renderQuizConfirm();
+    });
+  });
+}
+
+function renderQuizConfirm(){
+  var ov=document.getElementById('overlay');
+  var opts='';
+  curQuiz.a.forEach(function(op,i){ opts+='<button class="'+(i===pickedIdx?'picked':'')+'" disabled>'+op+'</button>'; });
+  ov.innerHTML='<div class="panel"><p style="font-size:12px;color:#7fd0ff;margin:0 0 6px;">คลื่นสัญญาณฉุกเฉินเวฟ '+wave+' — แบบทดสอบวิเคราะห์ STEM</p>'+
+    '<p style="font-weight:600;font-size:14px;margin:0 0 10px;">'+curQuiz.q+'</p>'+
+    '<div id="quizOpts">'+opts+'</div>'+
+    '<p style="font-size:13px;margin:8px 0 4px;">ยืนยันคำตอบทางทฤษฎีนี้หรือไม่?</p>'+
+    '<div class="confirm-row"><button id="confirmYes">ยืนยันคำตอบ</button><button id="confirmNo">เลือกใหม่</button></div>'+
+    '<p id="quizFeedback" style="font-size:12px;margin:8px 0 0;min-height:16px;"></p></div>';
+  document.getElementById('confirmNo').addEventListener('click',function(){ pickedIdx=null; renderQuizChoices(); });
+  document.getElementById('confirmYes').addEventListener('click',function(){
+    if(quizAnswered)return; quizAnswered=true;
+    var fb=document.getElementById('quizFeedback');
+    document.getElementById('confirmYes').disabled=true; document.getElementById('confirmNo').disabled=true;
+    if(pickedIdx===curQuiz.c){
+      player.hp=Math.min(player.maxhp,player.hp+player.maxhp*0.4);
+      buffDmg=0.03; buffSpeed=0.015; buffWaves=5;
+      fb.textContent='ถูกต้อง! ระบบซ่อมแซมชีวภาพ 40% และได้รับบัฟประสิทธิภาพ: พลังโจมตี +3% และความเร็ว +1.5% (5 เวฟ)'; fb.style.color='#7fd0ff';
+    } else {
+      var debuffMsg;
+      if(Math.random()<0.5){ permDmgDebuff+=0.05; debuffMsg='เกิด Entropy แทรกซ้อน: ดาเมจลดลง 5% ถาวร'; }
+      else { permSpeedDebuff+=0.02; debuffMsg='ระบบประมวลผลช้าลง: ความเร็วลดลง 2% ถาวร'; }
+      fb.textContent='คำตอบไม่ถูกต้อง เฉลยคือ: '+curQuiz.a[curQuiz.c]+' — '+debuffMsg; fb.style.color='#ff8686';
+    }
+    updateStatusLbl();
+    setTimeout(function(){
+      var ov2=document.getElementById('overlay');
+      ov2.style.display='none'; ov2.innerHTML='';
+      if(wave>=20){ victory(); } else { state='playing'; nextWave(); }
+    },1600);
+  });
+}
+
+renderMenu();
+})();
+</script>
+</body>
+</html>
